@@ -11,7 +11,7 @@ The button and LED GPIOs were found from the RAM-booted OpenWrt 25.12.6 eval-boa
 | LAN2 LED (D5) | 41 | active low | `p2led_an` |
 | 3G/4G LED (D6) | 37 | active low | `refclk` |
 | WAN LED (D7) | 39 | active low | `p4led_an` |
-| WIFI LED (D8) | none | n/a | probably `wled_an` (driven by the Wi-Fi block) |
+| WIFI LED (D8) | none | n/a | `wled_an` (driven by the Wi-Fi block; verified later under mt76) |
 | SYSTEM LED (D9) | unknown | unknown | unknown |
 | POWER LED (D28) | none | n/a | hard-wired |
 | LTE modem power/reset | unknown | unknown | unknown (modem stayed up during all tests) |
@@ -71,6 +71,6 @@ sh /tmp/gpio-snapshot.sh release
 
 ## What could not be found
 
-- **WIFI LED (D8):** lit in every round, whatever the GPIOs did. Most likely wired to the MT7628 `wled_an` pin, which the Wi-Fi driver controls. Leave the `wled_an` group as `wled` in the DTS.
+- **WIFI LED (D8):** lit in every round, whatever the GPIOs did. It is wired to the MT7628 `wled_an` pin, which the Wi-Fi driver controls: with the custom image it blinks with Wi-Fi traffic. Leave the `wled_an` group as `wled` in the DTS.
 - **SYSTEM LED (D9):** the rounds decode to index 1 (GPIO 1), but GPIO 1 low on its own, or blinking, had no effect. Driving GPIOs 30–36, 45 and 46 low did not light it either. Unknown.
 - **Modem power/reset:** no GPIO was seen to reset the modem.

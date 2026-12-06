@@ -57,8 +57,8 @@ The MT7628 internal switch (esw) has 5 ports. The stock firmware configures it a
 | Physical port | esw port | State |
 |---|---|---|
 | LAN1 | 2 | Verified (link up seen on port 2 in OpenWrt) |
-| LAN2 | unknown | **Unverified** |
-| WAN | 4 (expected) | **Unverified**; stock `LLLLW` puts WAN on port 4 |
+| LAN2 | 1 | Verified with the custom OpenWrt image |
+| WAN | 4 | Verified with the custom OpenWrt image (matches stock `LLLLW`) |
 
 ## LEDs
 
@@ -68,7 +68,7 @@ The MT7628 internal switch (esw) has 5 ports. The stock firmware configures it a
 | D5 | LAN2 | 41 | active low | `p2led_an` | |
 | D6 | 3G/4G | 37 | active low | `refclk` | |
 | D7 | WAN | 39 | active low | `p4led_an` | |
-| D8 | WIFI | none found | n/a | probably `wled_an` | Not affected by any GPIO; probably the WLED pin driven by the Wi-Fi driver. |
+| D8 | WIFI | none (WLED pin) | n/a | `wled_an` | Not a GPIO. Driven by the MT7628 Wi-Fi block (verified: blinks with traffic under mt76, trigger `phy0tpt`). |
 | D9 | SYSTEM | unknown | unknown | unknown | Not found. Not GPIO 1 alone. |
 | D28 | POWER | none | n/a | n/a | Hard-wired to power. |
 
@@ -125,7 +125,7 @@ MAC addresses here are masked; each unit has its own. The 0x4 and 0x28 cells are
 | Module | Fibocom L716-CN, soldered LGA |
 | Bus | Internal USB 2.0 (OpenWrt sees it as `usb 1-1`) |
 | USB ID | `2cb7:0001`, product "Fibocom Mobile Boardband", manufacturer "Fibocom,Incorporated" |
-| Interfaces | Interface 0: CDC-Ethernet (`cdc_ether`); interfaces 2–6: five serial ports (`option`, `ttyUSB0`–`ttyUSB4`) |
+| Interfaces | Interface 0: CDC-Ethernet (`cdc_ether`; `eth1` in OpenWrt); interfaces 2–6: five serial ports (`option`, `ttyUSB0`–`ttyUSB4`; AT commands on `ttyUSB2`) |
 | Stock drivers | `cdc_ether` and `option`; `qmi_wwan` also registered |
 | Power/reset GPIO | unknown (the modem stayed up through all GPIO tests) |
 | Bands | China-band variant; support for other regions not checked |

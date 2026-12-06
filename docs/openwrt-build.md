@@ -1,6 +1,6 @@
 # OpenWrt build
 
-> **Status: build done, not yet tested on the hardware.** OpenWrt v25.12.6 builds for this board and the image fits. The next step is a RAM-boot test of the custom initramfs ([below](#test-plan-ram-boot-first)). Do not flash until it passes.
+> **Status: built, tested on the hardware, flashed.** The custom initramfs passed every RAM-boot check below on 2026-12-06, and the sysupgrade image was then flashed and boots from flash. See [flashing-and-recovery.md](flashing-and-recovery.md) and the evidence in [findings.md](findings.md#custom-image-test-ram-boot).
 
 The files are in [../openwrt/](../openwrt/). How to build: [../openwrt/README.md](../openwrt/README.md).
 
@@ -102,47 +102,86 @@ Stage at `0x81000000`. The kernel loads at 0x80000000 and decompresses to 10,696
 
 If the router shares a LAN with other devices, stop dnsmasq/odhcpd first (step 4 in [backup-and-ram-boot.md](backup-and-ram-boot.md)); on a direct cable it doesn't matter.
 
-| Check | How | Pass |
-|---|---|---|
-| Board detected | `cat /tmp/sysinfo/board_name` | `edup,sf810-v11` |
-| MACs | `ip link` | `eth0` = factory 0x28 (`...:27`); wan VLAN = +1 (`...:28`) |
-| Wi-Fi | `iw phy`; `cat /sys/class/ieee80211/phy0/macaddress`; bring up an AP and check TX power and range | MAC = factory 0x4 (`...:26`), sane TX power |
-| WIFI LED | watch D8 during Wi-Fi traffic | Blinks with traffic (unverified, see below) |
-| LEDs | `ls /sys/class/leds`; plug each port | LAN1/LAN2/WAN LEDs follow link; 3G/4G LED blinks at boot, steady when running |
-| Ports | `swconfig dev switch0 show` with each port plugged in turn | LAN1 = port 2; record LAN2 and WAN |
-| Reset button | `logread -f`, press reset | Key event logged |
-| Modem | `lsusb`; `dmesg \| grep -i -e option -e cdc`; `ls /dev/ttyUSB*`; `ip link` | `2cb7:0001` present; CDC-Ethernet netdev (`usb0` or `eth1`); serial ports |
+Results on the real board (all passed):
 
-If not all of the modem's serial ports appear as `ttyUSB*`:
+| Check | How | Result |
+|---|---|---|
+| Board detected | `dmesg \| grep machine`; `cat /tmp/sysinfo/board_name` | `MIPS: machine is EDUP SF810 V11`; `edup,sf810-v11` |
+| Partitions | `cat /proc/mtd` | 4 fixed partitions as in the DTS |
+| MACs | `ip link` | LAN `...:27` (factory 0x28), WAN `...:28` (LAN + 1) |
+| Wi-Fi | `cat /sys/class/ieee80211/phy0/macaddress`; `iwinfo` with an AP up | MAC `...:26` (factory 0x4); `Hardware: embedded [MediaTek MT7628]`; AP on channel 6, HT20, 20 dBm; strong signal on a phone |
+| WIFI LED (D8) | watch it during Wi-Fi traffic | Blinks with traffic (trigger `phy0tpt`, driven by mt76) |
+| Ports | `swconfig dev switch0 show` with each port plugged in turn | LAN1 = port 2, LAN2 = port 1, WAN = port 4 |
+| Port LEDs | plug each port | LAN1, LAN2 and WAN LEDs follow link (switch0 masks `0x04`, `0x02`, `0x10`) |
+| Reset button | event logger (below), press and release | `pressed` and `released` events for GPIO 38 |
+| Modem | `lsusb`; `dmesg`; `ls /dev/ttyUSB*`; `ip link` | `2cb7:0001`; `option` bound all 5 ports `ttyUSB0`–`ttyUSB4` without `new_id`; CDC-Ethernet netdev `eth1` |
+| Modem AT port | `ATI` on `/dev/ttyUSB2` | Answers with firmware date `Jun 5 2020` and `OK` |
+
+### Test tips
+
+**Wi-Fi is off by default.** In 25.12 both the radio and the default interface are disabled. Enable both:
 
 ```sh
-echo 2cb7 0001 > /sys/bus/usb-serial/drivers/option1/new_id
+uci set wireless.radio0.disabled='0'
+uci set wireless.default_radio0.disabled='0'
+uci commit wireless
+wifi reload
 ```
 
-No `wwan` interface is preconfigured. To use the modem for data:
+**Reset button.** OpenWrt's `/etc/rc.button/reset` reboots the router on a short press (and factory-resets on a long one). To test the button safely in a RAM boot, replace the handler with a logger:
+
+```sh
+printf '#!/bin/sh\necho "$BUTTON $ACTION seen=$SEEN" >> /tmp/btn.log\nreturn 0\n' > /etc/rc.button/reset
+chmod +x /etc/rc.button/reset
+# press and release reset, then:
+cat /tmp/btn.log
+```
+
+Don't try a polling loop instead: BusyBox `sleep` does not accept fractions, so `sleep 0.2` fails.
+
+**Modem AT port without `timeout`.** BusyBox here has no `timeout`; read in the background and kill it:
+
+```sh
+cat /dev/ttyUSB2 & P=$!
+printf 'ATI\r' > /dev/ttyUSB2
+sleep 2; kill $P
+```
+
+**LAN and WAN in the same subnet.** If the RAM-booted image ends up with LAN and WAN addresses in the same subnet, the route via the (link-down) `br-lan` wins and outbound connections fail (`Operation not permitted`, or 0-byte transfers). Delete that route or keep the two in different subnets:
+
+```sh
+ip route del <subnet>/24 dev br-lan
+```
+
+**Using the modem for data.** No `wwan` interface is preconfigured:
 
 ```sh
 uci set network.wwan=interface
 uci set network.wwan.proto='dhcp'
-uci set network.wwan.device='usb0'     # or eth1, see ip link
+uci set network.wwan.device='eth1'
 uci commit network
 # then add wwan to the wan firewall zone (LuCI: Network > Firewall, or uci)
 /etc/init.d/network reload
 ```
 
-When all checks pass, see [flashing-and-recovery.md](flashing-and-recovery.md).
+If a future modem firmware shows fewer serial ports, add the ID at runtime: `echo 2cb7 0001 > /sys/bus/usb-serial/drivers/option1/new_id`.
 
-## Unverified items and assumptions
+## Verified on the hardware
 
-| # | Item | Assumption | If wrong |
-|---|---|---|---|
-| 1 | LAN2 switch port | esw port 1 (LED mask `0x02`); could be port 3 | Networking still works (ports 0–3 are all lan); only the LAN2 LED follows the wrong port. Change the mask in `01_leds` (`0x08` for port 3). |
-| 2 | WAN switch port | esw port 4 (stock `LLLLW`) | Edit the port list in `02_network` |
-| 3 | LED colours | all labelled `green:*` | Rename the labels (cosmetic) |
-| 4 | Status LED | boot/failsafe/running/upgrade aliases use the 3G/4G LED (GPIO 37) because the SYSTEM LED GPIO is unknown | Point the aliases at the SYSTEM LED once found |
-| 5 | WIFI LED (D8) | MT7628 WLED pin, `wled_an` left in `wled` mode, driven by mt76 | Not confirmed that mt76 drives it on this board |
-| 6 | Modem serial ports | `2cb7:0001` is in mainline `drivers/usb/serial/option.c` (6.12.112) as "Fibocom L716-EU (ECM/RNDIS mode)" with `USB_DEVICE_AND_INTERFACE_INFO(0x2cb7, 0x0001, 0xff, 0xff, 0xff)`, so it binds only interfaces with class/subclass/protocol ff/ff/ff | Add the ID at runtime with `new_id` (above). The kernel is not patched. |
-| 7 | Modem netdev name | `usb0`, or `eth1` if the modem reports a globally administered MAC | Use the name `ip link` shows |
-| 8 | WAN MAC | LAN MAC + 1 (factory 0x28 + 1) | Change the `02_network` MAC group |
-| 9 | Modem power/reset GPIO | unknown, not defined | n/a |
-| 10 | factory 0x2e | ignored | n/a |
+| Item | Result |
+|---|---|
+| LAN2 switch port | esw port 1 (the `01_leds` mask `0x02` is correct) |
+| WAN switch port | esw port 4 (`02_network` is correct) |
+| WAN MAC | LAN MAC + 1 |
+| WIFI LED (D8) | MT7628 WLED pin, driven by mt76 (`wled_an` left in `wled` mode is correct) |
+| Modem serial ports | Mainline `option` (it lists `2cb7:0001` as "Fibocom L716-EU (ECM/RNDIS mode)" for ff/ff/ff interfaces) binds all 5 ports of the L716-CN; no `new_id` needed |
+| Modem netdev name | `eth1` |
+
+## Still unknown
+
+| Item | State |
+|---|---|
+| LED colours | All labelled `green:*`; real colours not checked (cosmetic) |
+| SYSTEM LED (D9) | GPIO unknown. The boot/failsafe/running/upgrade aliases use the 3G/4G LED (GPIO 37) instead. |
+| Modem power/reset GPIO | Unknown, not defined |
+| factory 0x2e | Purpose unknown; ignored |

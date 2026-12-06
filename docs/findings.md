@@ -72,7 +72,7 @@ From the `factory` dump (`mtd2.bin`):
 
 ## Switch: LAN1 is port 2
 
-With LAN1 cabled, the RAM-booted OpenWrt's switch status (`swconfig dev switch0 show`) showed the link up on **port 2**. LAN2 and WAN have not been checked yet.
+With LAN1 cabled, the RAM-booted OpenWrt's switch status (`swconfig dev switch0 show`) showed the link up on **port 2**. LAN2 (port 1) and WAN (port 4) were verified later with the custom image; see [Custom image test](#custom-image-test-ram-boot).
 
 ## GPIO: reset button
 
@@ -132,3 +132,36 @@ SYSTEM: GPIO 1 low on its own, and blinking GPIO 1, had no effect. Driving GPIOs
 ## Exporting GPIOs is safe on this board
 
 After exporting GPIO 0–46 (sysfs 512–558), the serial console and SPI flash kept working. GPIOs 6–10 and 12–13 (SPI / CS1 and UART0) were unexported again.
+
+## Custom image test (RAM boot)
+
+The custom initramfs ([openwrt-build.md](openwrt-build.md)) was RAM-booted with `tftpboot 0x81000000 sf810-initramfs.bin` and `bootm 0x81000000`.
+
+| Check | Observed |
+|---|---|
+| TFTP | `Bytes transferred = 6262968` (the reference initramfs size) |
+| Kernel | `MIPS: machine is EDUP SF810 V11`; 4 fixed partitions `u-boot`, `u-boot-env`, `factory`, `firmware` |
+| Board name | `/tmp/sysinfo/board_name` = `edup,sf810-v11` |
+| LAN MAC | `e8:4e:06:xx:xx:27` (factory 0x28) |
+| WAN MAC | `e8:4e:06:xx:xx:28` (LAN + 1) |
+| Wi-Fi MAC | `e8:4e:06:xx:xx:26` (factory 0x4) |
+| Switch | `swconfig dev switch0 show`, one port at a time: LAN1 = port 2, LAN2 = port 1, WAN = port 4 |
+| Port LEDs | LAN1, LAN2 and WAN LEDs follow link (switch0 masks `0x04`, `0x02`, `0x10`) |
+| Reset | Logger in `/etc/rc.button/reset` recorded `pressed` and `released` events (GPIO 38, active low) |
+| Wi-Fi | `Hardware: embedded [MediaTek MT7628]`; AP on channel 6, HT20, 20 dBm; strong signal on a phone |
+| WIFI LED | Blinks with Wi-Fi traffic (mt76 `phy0tpt` trigger): the WLED-pin assumption holds |
+| Modem | `option` bound all five ports `ttyUSB0`–`ttyUSB4` without `new_id`; `cdc_ether` netdev `eth1` (MAC `00:a0:c6:00:00:00`) |
+| AT port | `ATI` on `ttyUSB2` answered with firmware date `Jun 5 2020` and `OK` |
+
+## Flash
+
+| Step | Observed |
+|---|---|
+| Image transfer | `sf810-sysupgrade.bin` copied to `/tmp` over netcat; `sha256sum` matched the reference build (`ee922def...`) |
+| Test | `sysupgrade -T` OK |
+| Flash | `sysupgrade -n -v` ended with `Upgrade completed`, then reboot |
+| U-Boot | Booted the image at `0xbc050000`, checksum OK |
+| OpenWrt | 25.12.6 `r33311` running from flash; `board_name` = `edup,sf810-v11` |
+| Flash split | `kernel` 0x1de4a2, `rootfs` 0x5d1b5e, `rootfs_data` 0x1a0000 (jffs2, about 1.4 MB free after first boot) |
+| First boot | `jffs2 not ready yet, using temporary tmpfs overlay`, then once `failed to sync jffs2 overlay` (harmless on a fresh flash) |
+| Reboot test | Boots from flash unattended; settings persist |

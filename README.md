@@ -17,11 +17,12 @@ This board is not supported by OpenWrt. The goal is to run OpenWrt on it. This r
 | Full 8 MB flash backup, md5 verified per partition | Done (kept locally, not in this repo) |
 | Flash layout and `factory` contents decoded | Done |
 | Reset button and LED GPIOs mapped | Done (SYSTEM LED not found) |
-| Switch port mapping | Partial: LAN1 = port 2; LAN2 and WAN unverified |
+| Switch port mapping | Done: LAN1 = port 2, LAN2 = port 1, WAN = port 4 |
 | Custom DTS `mt7628an_edup_sf810-v11.dts` + device entry + board.d | Done ([openwrt/](openwrt/)) |
 | OpenWrt build | **Done**: v25.12.6 (commit `64900e756efa667774214f9c6b17c113222e01f7`), kernel 6.12.112. Sysupgrade 6,357,261 bytes = 78.9% of the 7872k limit; initramfs 6,262,968 bytes. Packages: full `wpad-mbedtls`, `luci-ssl`, `ip-full`, `kmod-usb2`, `kmod-usb-ohci`, `kmod-usb-net-cdc-ether`, `kmod-usb-serial-option`. See [docs/openwrt-build.md](docs/openwrt-build.md). |
-| RAM-boot test of the custom image (ports, Wi-Fi, LEDs, button, modem) | **Next** |
-| Flash to the `firmware` partition | Not yet done |
+| RAM-boot test of the custom image (ports, Wi-Fi, LEDs, button, modem) | **Done**, all checks passed ([docs/openwrt-build.md](docs/openwrt-build.md#test-plan-ram-boot-first)) |
+| Flash to the `firmware` partition | **Done**: boots from flash unattended, settings persist ([docs/flashing-and-recovery.md](docs/flashing-and-recovery.md)) |
+| Remaining unknowns | SYSTEM LED GPIO, modem power/reset GPIO, LED colours |
 
 ## Hardware summary
 
@@ -52,7 +53,7 @@ Full details: [docs/hardware.md](docs/hardware.md).
 | [docs/backup-and-ram-boot.md](docs/backup-and-ram-boot.md) | TFTP RAM boot of OpenWrt and full flash backup, exact commands |
 | [docs/gpio-mapping.md](docs/gpio-mapping.md) | How the button and LED GPIOs were found, and the results |
 | [docs/findings.md](docs/findings.md) | Evidence: the real outputs behind each finding |
-| [docs/openwrt-build.md](docs/openwrt-build.md) | What the patch adds, package set, reference build hashes, RAM-boot test plan, unverified items |
+| [docs/openwrt-build.md](docs/openwrt-build.md) | What the patch adds, package set, reference build hashes, RAM-boot test and results, remaining unknowns |
 | [docs/flashing-and-recovery.md](docs/flashing-and-recovery.md) | Flashing OpenWrt, rollback to stock, what never to overwrite |
 | [docs/stock-boot-log.txt](docs/stock-boot-log.txt) | Full stock serial boot log (MACs masked) |
 | [tools/](tools/) | Serial capture, U-Boot and console helpers, flash backup and GPIO scripts |
@@ -74,4 +75,3 @@ Full details: [docs/hardware.md](docs/hardware.md).
 - The LTE module is the CN-band variant. Band support for other regions has not been checked.
 - SYSTEM LED (D9) GPIO unknown; the 3G/4G LED doubles as the status LED in the build.
 - Modem power/reset GPIO unknown.
-- LAN2 and WAN switch port numbers unverified.

@@ -2,7 +2,7 @@
 
 Support for this board as a patch against OpenWrt **v25.12.6**, the build configuration used, and a Docker build environment.
 
-> **Status:** build-tested only. The image builds and fits, but it has **not yet been booted on the hardware**. RAM-boot it first (see [../docs/openwrt-build.md](../docs/openwrt-build.md#test-plan-ram-boot-first)); do not flash it until those checks pass.
+> **Status:** built, tested on the hardware (RAM boot) and flashed. Test results: [../docs/openwrt-build.md](../docs/openwrt-build.md#test-plan-ram-boot-first); flashing: [../docs/flashing-and-recovery.md](../docs/flashing-and-recovery.md). If you change the patch, RAM-boot your image before flashing it.
 
 ## Contents
 
