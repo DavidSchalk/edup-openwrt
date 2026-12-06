@@ -160,7 +160,7 @@ Use the LED names as they appear under `/sys/class/leds/` on the built image.
 
 ## Build steps
 
-Planned: on a Linux build host, inside a Docker container with the OpenWrt build prerequisites installed, as a non-root user.
+Planned: a standard OpenWrt build on Linux (or in a Linux container) with the [OpenWrt build prerequisites](https://openwrt.org/docs/guide-developer/toolchain/install-buildsystem) installed, as a non-root user.
 
 ```sh
 git clone https://git.openwrt.org/openwrt/openwrt.git
@@ -190,7 +190,7 @@ Expected output in `bin/targets/ramips/mt76x8/`:
 
 | Package | Why |
 |---|---|
-| `wpad-mbedtls` (replaces `wpad-basic-mbedtls`) | PPSK (`ppsk '1'`), RADIUS (`auth_server`), `dynamic_vlan` |
+| `wpad-mbedtls` (replaces `wpad-basic-mbedtls`) | Full hostapd: WPA-Enterprise, RADIUS, PPSK and dynamic VLAN support, which `wpad-basic` lacks |
 | `kmod-usb2`, `kmod-usb-ohci` | Internal USB host for the modem |
 | `kmod-usb-net-cdc-ether` | Modem data interface |
 | `kmod-usb-serial-option` | Modem AT/diag ports |
@@ -200,7 +200,7 @@ With 8 MB flash and 64 MB RAM, keep everything else out.
 
 ## Test plan (RAM boot first)
 
-Boot the custom initramfs with the same U-Boot commands as in [backup-and-ram-boot.md](backup-and-ram-boot.md), replacing `eval.bin` with the new `-initramfs-kernel.bin`. Do the shared-LAN precautions from step 4 there first.
+Boot the custom initramfs with the same U-Boot commands as in [backup-and-ram-boot.md](backup-and-ram-boot.md), replacing `eval.bin` with the new `-initramfs-kernel.bin`. If the router shares a LAN with other devices, stop dnsmasq/odhcpd first (step 4 there); on a direct cable it doesn't matter.
 
 | Check | How | Pass |
 |---|---|---|
@@ -219,17 +219,3 @@ echo 2cb7 0001 > /sys/bus/usb-serial/drivers/option1/new_id
 ```
 
 After everything passes, see [flashing-and-recovery.md](flashing-and-recovery.md).
-
-## Lab AP configuration (after flashing)
-
-The goal is three or more SSIDs with PPSK checked by a lab FreeRADIUS server and VLANs assigned per user or SSID. In `/etc/config/wireless`, per `wifi-iface`:
-
-```
-option encryption 'psk2'
-option ppsk '1'
-option auth_server '<radius-ip>'
-option auth_secret '<radius-secret>'
-option dynamic_vlan '1'
-```
-
-Details depend on the lab RADIUS setup and are out of scope here.

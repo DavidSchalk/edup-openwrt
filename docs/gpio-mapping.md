@@ -1,6 +1,6 @@
 # GPIO mapping
 
-The button and LED GPIOs were found from the RAM-booted OpenWrt 25.12.6 eval-board initramfs (see [backup-and-ram-boot.md](backup-and-ram-boot.md)), by reading and driving GPIOs through sysfs while watching the board.
+The button and LED GPIOs were found from the RAM-booted OpenWrt 25.12.6 eval-board initramfs (see [backup-and-ram-boot.md](backup-and-ram-boot.md)), by reading and driving GPIOs through sysfs while watching the board. The raw observations and the decode are in [findings.md](findings.md#gpio-reset-button).
 
 ## Results
 
@@ -12,7 +12,7 @@ The button and LED GPIOs were found from the RAM-booted OpenWrt 25.12.6 eval-boa
 | 3G/4G LED (D6) | 37 | active low | `refclk` |
 | WAN LED (D7) | 39 | active low | `p4led_an` |
 | WIFI LED (D8) | none | n/a | probably `wled_an` (driven by the Wi-Fi block) |
-| SYSTEM LED (D9) | unknown | unknown | unknown (not GPIO 1 alone) |
+| SYSTEM LED (D9) | unknown | unknown | unknown |
 | POWER LED (D28) | none | n/a | hard-wired |
 | LTE modem power/reset | unknown | unknown | unknown (modem stayed up during all tests) |
 
@@ -24,81 +24,53 @@ On OpenWrt 25.12 (kernel 6.12) the MT7628 GPIO chip has base **512**, so SoC GPI
 cat /sys/class/gpio/gpiochip*/base /sys/class/gpio/gpiochip*/ngpio
 ```
 
-Exporting all GPIOs 0–46 through sysfs did not break the SPI flash or the serial console on this board; the `spi` and `uart0` pins were released afterwards. Still, avoid driving pins you have not identified for longer than needed.
+Exporting all GPIOs 0–46 through sysfs did not break the SPI flash or the serial console on this board. GPIOs 6–10 and 12–13 (SPI / CS1 and UART0) were unexported again and never driven.
 
-## Helper functions
-
-```sh
-B=512
-exp()   { [ -d /sys/class/gpio/gpio$((B+$1)) ] || echo $((B+$1)) > /sys/class/gpio/export; }
-unexp() { echo $((B+$1)) > /sys/class/gpio/unexport; }
-rd()    { echo in > /sys/class/gpio/gpio$((B+$1))/direction; cat /sys/class/gpio/gpio$((B+$1))/value; }
-drv()   { echo out > /sys/class/gpio/gpio$((B+$1))/direction; echo $2 > /sys/class/gpio/gpio$((B+$1))/value; }
-```
-
-If an export fails with `Device or resource busy`, a driver owns that pin; leave it out of the candidate list.
+Copy the router-side scripts over first: `scp -O tools/gpio-snapshot.sh tools/round.sh root@ROUTER_IP:/tmp/` (or paste them over serial).
 
 ## Finding the reset button: input diff
 
-Take an input snapshot, then a second one while holding the button, and compare.
+[tools/gpio-snapshot.sh](../tools/gpio-snapshot.sh) exports the GPIOs, saves all input values, then reads them again while you hold the button and prints what changed.
 
 ```sh
-for n in $(seq 0 46); do exp $n 2>/dev/null; done
-for n in $(seq 0 46); do echo "$n $(rd $n 2>/dev/null)"; done > /tmp/idle
-# hold the reset button now
-for n in $(seq 0 46); do echo "$n $(rd $n 2>/dev/null)"; done > /tmp/pressed
-diff /tmp/idle /tmp/pressed
+sh /tmp/gpio-snapshot.sh export
+sh /tmp/gpio-snapshot.sh snap      # button released
+# hold the reset button, then:
+sh /tmp/gpio-snapshot.sh diff
 ```
 
-GPIO 38 read 1 idle and 0 pressed: active low.
+Result on this board: `CHANGED 38=0`. GPIO 38 reads 1 when released and 0 when pressed: active low.
 
 ## Finding the LEDs: binary search
 
-Testing pins one at a time is slow. A binary search over the candidate list finds every LED's pin in six observations.
+Testing pins one at a time is slow. A binary search over a candidate list finds every LED's pin in six observations. [tools/round.sh](../tools/round.sh) sets one round.
 
-1. Make a list of candidate GPIOs (exported, not the button). Each pin gets an index `i` (0, 1, 2, ...) in that list. Five bits cover up to 32 candidates; add a round per extra bit if you have more.
-2. **Round 0:** drive every candidate low and note which LEDs light. An LED that lights is active low (all LEDs here were).
-3. **Rounds 1–5:** in round `r`, drive low only the pins whose index has bit `k = r-1` set, and drive the rest high. For each LED write down 1 if it is on, 0 if off.
-4. For each LED, the five bits (round 1 = bit 0 ... round 5 = bit 4) give the list index of its pin.
-5. Confirm each result individually.
+1. Make a fixed-order list of candidate GPIOs. Each pin gets an index (0, 1, 2, ...). Five bit-rounds cover up to 32 candidates. The list used here had 30 pins: `0 1 2 3 4 5 11 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 37 39 40 41 42 43 44`. It leaves out the SPI/UART0 pins, the reset button (38), 30–36, 45 and 46.
+2. **Round 0** (`sh /tmp/round.sh 0`): every candidate low. An LED that lights is active low.
+3. **Rounds 1–5** (`sh /tmp/round.sh 1` ... `5`): in round `r`, the pins whose index has bit `r-1` set go low, the rest go high. For each LED write down 1 if lit, 0 if dark.
+4. For each LED, the five bits (round 1 = bit 0 ... round 5 = bit 4) are the list index of its pin.
+5. Confirm each result by driving only those pins low.
 
-```sh
-PINS="..."   # space-separated candidate GPIO numbers, in a fixed order
+Example: LAN1 was lit in rounds 1, 2, 4 and 5 and dark in round 3. Bits 0, 1, 3, 4 = 0b11011 = 27. Index 27 in the list is GPIO 42. The full table is in [findings.md](findings.md#leds-binary-search).
 
-all_low() { for p in $PINS; do drv $p 0; done; }
+An LED that is lit in every round, including when its own bit is 0, is not driven by any candidate (WIFI here). A decode can also point at the wrong pin if the LED is not a plain GPIO LED, so always confirm.
 
-bit_round() {  # $1 = bit k (0..4): pins with index bit k set go low, others high
-  i=0
-  for p in $PINS; do
-    if [ $(( (i >> $1) & 1 )) -eq 1 ]; then drv $p 0; else drv $p 1; fi
-    i=$((i+1))
-  done
-}
-
-all_low        # round 0: note which LEDs light (polarity)
-bit_round 0    # round 1: note LEDs on/off
-bit_round 1    # round 2
-bit_round 2    # round 3
-bit_round 3    # round 4
-bit_round 4    # round 5
-```
-
-Example: an LED that is on in rounds 2 and 4 only has bits 1 and 3 set, so its pin is at index 0b01010 = 10 in `PINS`.
-
-Confirm one pin:
+Confirm one pin by hand:
 
 ```sh
-drv 42 0; sleep 2; drv 42 1   # LAN1 LED on for 2 s, then off
+echo out > /sys/class/gpio/gpio554/direction   # 554 = 512 + 42
+echo 0 > /sys/class/gpio/gpio554/value         # LAN1 LED on
+echo 1 > /sys/class/gpio/gpio554/value         # off
 ```
 
 Clean up:
 
 ```sh
-for n in $(seq 0 46); do unexp $n 2>/dev/null; done
+sh /tmp/gpio-snapshot.sh release
 ```
 
 ## What could not be found
 
-- **WIFI LED (D8):** stayed in the same state whatever the GPIOs did. Most likely wired to the MT7628 `wled_an` pin, which the Wi-Fi driver controls. Leave the `wled_an` group as `wled` in the DTS.
-- **SYSTEM LED (D9):** not found; GPIO 1 alone did not drive it. Not needed for the AP use case.
-- **Modem power/reset:** no GPIO was observed to reset the modem.
+- **WIFI LED (D8):** lit in every round, whatever the GPIOs did. Most likely wired to the MT7628 `wled_an` pin, which the Wi-Fi driver controls. Leave the `wled_an` group as `wled` in the DTS.
+- **SYSTEM LED (D9):** the rounds decode to index 1 (GPIO 1), but GPIO 1 low on its own, or blinking, had no effect. Driving GPIOs 30–36, 45 and 46 low did not light it either. Unknown.
+- **Modem power/reset:** no GPIO was seen to reset the modem.

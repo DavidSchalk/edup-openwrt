@@ -2,7 +2,7 @@
 
 An unofficial OpenWrt port for an **EDUP 4G Wi-Fi router** built on the **SF810_V11** PCB (MediaTek MT7628AN, 8 MB SPI NOR, 64 MB DDR2, Fibocom L716-CN LTE module).
 
-This board is not supported by OpenWrt. This repo records everything learned about the hardware, the exact procedures used to get a serial console, back up the flash, boot OpenWrt from RAM and map the GPIOs, and the plan for a custom device tree and image.
+This board is not supported by OpenWrt. The goal is to run OpenWrt on it. This repo is a tutorial for this specific hardware: what is on the board, how to get a serial console (even without a USB-UART adapter), how to boot OpenWrt from RAM without touching the flash, how to back up the flash, how the button and LED GPIOs were found, and how to build, flash and roll back. The scripts used are in [tools/](tools/); the outputs that prove each step are in [docs/findings.md](docs/findings.md).
 
 > **Your own risk.** Nothing here is official. A wrong write to the `u-boot` or `factory` partition can brick the board or lose its Wi-Fi calibration for good. Read [Safety](#safety) first.
 
@@ -19,7 +19,7 @@ This board is not supported by OpenWrt. This repo records everything learned abo
 | Reset button and LED GPIOs mapped | Done (SYSTEM LED not found) |
 | Switch port mapping | Partial: LAN1 = port 2; LAN2 and WAN unverified |
 | Custom DTS `mt7628an_edup_sf810-v11.dts` | Next (not yet done) |
-| OpenWrt v25.12.6 build for `ramips/mt76x8` | In progress (patch will land in [openwrt/](openwrt/)) |
+| OpenWrt v25.12.6 build for `ramips/mt76x8` (full `wpad-mbedtls`) | In progress (patch will land in [openwrt/](openwrt/)) |
 | RAM-boot test of the custom image (ports, Wi-Fi, LEDs, button, modem) | Not yet done |
 | Flash to the `firmware` partition | Not yet done |
 
@@ -51,9 +51,11 @@ Full details: [docs/hardware.md](docs/hardware.md).
 | [docs/stock-firmware.md](docs/stock-firmware.md) | U-Boot menu and environment, stock MTD layout, boot log highlights |
 | [docs/backup-and-ram-boot.md](docs/backup-and-ram-boot.md) | TFTP RAM boot of OpenWrt and full flash backup, exact commands |
 | [docs/gpio-mapping.md](docs/gpio-mapping.md) | How the button and LED GPIOs were found, and the results |
+| [docs/findings.md](docs/findings.md) | Evidence: the real outputs behind each finding |
 | [docs/openwrt-build.md](docs/openwrt-build.md) | Planned DTS, image definition and build steps (in progress) |
 | [docs/flashing-and-recovery.md](docs/flashing-and-recovery.md) | Flashing OpenWrt, rollback to stock, what never to overwrite |
 | [docs/stock-boot-log.txt](docs/stock-boot-log.txt) | Full stock serial boot log (MACs masked) |
+| [tools/](tools/) | Serial capture, U-Boot and console helpers, flash backup and GPIO scripts |
 | [openwrt/](openwrt/) | Placeholder for the DTS and OpenWrt patch |
 
 ## Safety
@@ -65,10 +67,6 @@ Full details: [docs/hardware.md](docs/hardware.md).
 - Prefer a RAM boot (U-Boot option 1 or `tftpboot` + `bootm`) for testing. It changes nothing on the flash.
 - Do not run `saveenv` in U-Boot unless you mean to.
 - Flash dumps can contain the stock admin and Wi-Fi credentials. Never commit them. The [.gitignore](.gitignore) blocks `*.bin`, `*.img` and `backups/`.
-
-## Intended use
-
-An OpenWrt access point for a lab: three or more SSIDs, PPSK authenticated by a lab FreeRADIUS server, with users or SSIDs mapped to VLANs (hostapd `ppsk '1'`, `auth_server`, `dynamic_vlan`), uplinked to a lab server. That needs full `wpad-mbedtls` instead of `wpad-basic`.
 
 ## Known limits
 

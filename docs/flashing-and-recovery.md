@@ -20,7 +20,7 @@ Only the `firmware` partition (0x050000–0x800000, 7872 KiB) is written.
 2. Copy the sysupgrade image to the router (`/tmp` is RAM):
 
    ```sh
-   scp -O openwrt-ramips-mt76x8-edup_sf810-v11-squashfs-sysupgrade.bin root@192.168.50.250:/tmp/
+   scp -O openwrt-ramips-mt76x8-edup_sf810-v11-squashfs-sysupgrade.bin root@ROUTER_IP:/tmp/
    ```
 
 3. On the router:
@@ -38,7 +38,7 @@ U-Boot option 2 fetches a file over TFTP and writes it to the firmware partition
 
 1. Put the sysupgrade image in the TFTP root (see [backup-and-ram-boot.md](backup-and-ram-boot.md), step 2).
 2. Power on, press `2` at `Please choose the operation`.
-3. Answer the prompts with the router IP (`192.168.50.250`), server IP (`192.168.50.1`) and the file name.
+3. Answer the prompts with the router IP (`ROUTER_IP`), the TFTP server IP (`HOST_IP`) and the file name. See the address table in [backup-and-ram-boot.md](backup-and-ram-boot.md).
 4. Wait for the write to finish and the board to boot.
 
 The exact prompt wording of option 2 on this U-Boot has not been recorded yet.
@@ -46,7 +46,7 @@ The exact prompt wording of option 2 on this U-Boot has not been recorded yet.
 ## After the first flash boot
 
 - Expect the first boot to take longer while the overlay is formatted.
-- LAN gets `192.168.1.1` with a DHCP server. Connect a single client directly, or apply the shared-LAN precautions from [backup-and-ram-boot.md](backup-and-ram-boot.md), step 4.
+- LAN gets OpenWrt's default `192.168.1.1` with a DHCP server. Connect one computer directly to a LAN port, or, if the router shares a LAN with other devices, stop dnsmasq/odhcpd first as in [backup-and-ram-boot.md](backup-and-ram-boot.md), step 4.
 - Set a root password before connecting it to anything else.
 
 ## Rollback to stock

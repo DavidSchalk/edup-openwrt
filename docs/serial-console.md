@@ -45,36 +45,23 @@ screen /dev/cu.usbserial-XXXX 57600
 
 Quit `screen` with `Ctrl-a` then `k`, then `y`.
 
-To log to a file, either use `screen -L` or a small Python script:
+To log to a file, use `screen -L`, or the scripts in [tools/](../tools/) (Python standard library only):
 
-```python
-#!/usr/bin/env python3
-# Usage: python3 capture.py /dev/cu.usbserial-XXXX boot.log
-import os, sys, termios, tty, select
+```sh
+# read-only raw capture for 60 s, e.g. a full boot
+python3 tools/cap.py /dev/cu.usbserial-XXXX 57600 60 boot.log
 
-dev, out = sys.argv[1], sys.argv[2]
-fd = os.open(dev, os.O_RDWR | os.O_NOCTTY)
-attrs = termios.tcgetattr(fd)
-tty.setraw(fd)
-attrs = termios.tcgetattr(fd)
-attrs[4] = attrs[5] = termios.B57600  # ispeed, ospeed
-attrs[2] &= ~(termios.PARENB | termios.CSTOPB | termios.CSIZE | termios.CRTSCTS)
-attrs[2] |= termios.CS8 | termios.CLOCAL | termios.CREAD
-termios.tcsetattr(fd, termios.TCSANOW, attrs)
+# start, then power on: catches the menu, enters the U-Boot CLI (4), runs printenv
+python3 tools/uboot.py /dev/cu.usbserial-XXXX uboot.log 60
 
-with open(out, "ab") as f:
-    while True:
-        r, _, _ = select.select([fd], [], [], 1.0)
-        if r:
-            data = os.read(fd, 4096)
-            f.write(data); f.flush()
-            sys.stdout.buffer.write(data); sys.stdout.flush()
+# send one command and print the output until the prompt (log appended to ./console.log)
+python3 tools/send.py --device /dev/cu.usbserial-XXXX 'printenv' 5
 ```
 
 On Linux the CH340 shows up as `/dev/ttyUSB0`; use `screen /dev/ttyUSB0 57600` or `picocom -b 57600 /dev/ttyUSB0`.
 
 ## Getting into U-Boot
 
-Power the router on with the console open. U-Boot prints a menu ending in `Please choose the operation:` and waits `bootdelay` = 2 seconds. Press `4` repeatedly as soon as the menu appears to get the `MT7628 #` prompt. See [stock-firmware.md](stock-firmware.md) for the menu.
+Power the router on with the console open. U-Boot prints a menu ending in `Please choose the operation:` and waits `bootdelay` = 2 seconds. Press `4` repeatedly as soon as the menu appears to get the `MT7628 #` prompt ([tools/uboot.py](../tools/uboot.py) does this automatically). See [stock-firmware.md](stock-firmware.md) for the menu.
 
 A full stock log: [stock-boot-log.txt](stock-boot-log.txt).
