@@ -26,7 +26,11 @@ No existing OpenWrt support or public documentation for `SF810_V11` was found.
 
 ## Board description
 
-There are no photos in this repo. From the inspected board:
+![Whole board, top view](img/board-overview.jpg)
+
+*Top view. SIM slot CN4 and the UART header at top left, SoC under the heatsink, RAM U6 below it, Fibocom module at the bottom. The module's S/N, IMEI and its 2D codes are blacked out.*
+
+From the inspected board:
 
 - The SoC sits under a glued heatsink in the middle of the board; U6 (RAM) is below it.
 - The SPI flash is an 8-pin SOIC at the top left, next to R88. A SOIC-8 clip fits it.
@@ -34,6 +38,14 @@ There are no photos in this repo. From the inspected board:
 - The Fibocom L716-CN is a soldered LGA module. It connects to the SoC over the internal USB 2.0 host port.
 - Two u.FL leads go from the Wi-Fi section to the antennas (2x2 MIMO on the MT7628 built-in 2.4 GHz radio).
 - RJ45 ports: LAN1, LAN2, WAN.
+
+![RAM chip U6 and the SF810_V11 silkscreen](img/board-ram-u6-silkscreen.jpg)
+
+*RAM U6 (Winbond W9751G6JB-25) and the `SF810_V11` silkscreen.*
+
+![SPI flash next to R88, UART header, 40 MHz crystal U3, u.FL leads](img/board-flash-and-uart-header.jpg)
+
+*SPI flash (marked 25L6433F) next to R88, the 4-pin UART header with its `GND` / `TXD` / `RXD` / `VCC` legend, the 40 MHz crystal U3 at the top, and two u.FL Wi-Fi leads.*
 
 ## UART header
 
@@ -45,10 +57,16 @@ There are no photos in this repo. From the inspected board:
 | VCC | 3.3 V supply | **Do not connect** |
 
 - Logic level 3.3 V. Settings 57600 8N1, no flow control.
-- The square pad appears to be the GND end in the photo. **Unverified**: check with a multimeter (continuity to a shield or the RJ45 housing) before wiring.
+- In the photo above, one end pad of the header is square and sits next to the legend block, whose first entry is `GND`. That suggests the square pad is GND, but the legend is a list rather than one label per pin. **Unverified**: check with a multimeter (continuity to a shield or the RJ45 housing) before wiring.
 - Stock kernel console is `ttyS1` (MMIO 0x10000c00); this header is the console for both U-Boot and Linux.
 
 See [serial-console.md](serial-console.md) for wiring and capture.
+
+## LEDs and LTE module photo
+
+![Fibocom L716-CN module and the LED silkscreen](img/lte-module-and-leds.jpg)
+
+*Fibocom L716-CN module, with the LED legend along the top edge: WIFI (D8), 3G/4G, SYSTEM (D9) and POWRE (D28, as printed). S/N, IMEI and the 2D codes are blacked out; the model and CMIIT ID are left visible.*
 
 ## Ethernet and switch
 

@@ -10,6 +10,14 @@
 
 Any 3.3 V USB-UART adapter works: router TXD to adapter RX, router RXD to adapter TX, GND to GND. If you have no adapter, a Wemos D1 mini can stand in (below).
 
+## Connecting to the header
+
+On this unit, wires were soldered into the four header holes (no pin header fitted), then run to the adapter with jumper leads.
+
+![Wires soldered to the UART header holes](img/serial-solder-wires.jpg)
+
+*Wires soldered into the UART header holes at the edge of the board (legend `GND` / `TXD` / `RXD` next to them).*
+
 ## Using a Wemos D1 mini as a USB-UART adapter
 
 A Wemos D1 mini (ESP8266 with a CH340 USB-serial chip) works as a 3.3 V USB-serial bridge if the ESP8266 is held in reset. With the ESP in reset its UART pins go high-impedance, and the board's `TX`/`RX` pins connect straight to the CH340.
@@ -25,6 +33,18 @@ A Wemos D1 mini (ESP8266 with a CH340 USB-serial chip) works as a 3.3 V USB-seri
 | (none) | `RST` wired to `G` |
 
 TX to TX is correct here. The D1 mini labels its pins from the ESP8266's point of view: the pin marked `TX` is the ESP's transmit, which is wired to the CH340's receive line. With the ESP held in reset, that pin is the CH340's RX input.
+
+![Wemos D1 mini wired to the router's UART header](img/serial-d1-mini-wiring.jpg)
+
+*The D1 mini connected to the router's UART wires, powered and read over its micro-USB port.*
+
+![D1 mini pins with the wires attached](img/serial-d1-mini-pins.jpg)
+
+*Close-up of the D1 mini. One lead goes to the `RST` pin on the top row; the others go to pins on the bottom row (`G`, `RX`, `TX`). The wiring that worked is the table above: router TXD to `TX`, router RXD to `RX`, GND to `G`, `RST` to `G`.*
+
+![Router open and running with serial and Ethernet attached](img/router-open-running.jpg)
+
+*The router open and running during the work, with the serial leads and an Ethernet cable attached. The module label is covered with tape.*
 
 ### Pitfalls seen
 

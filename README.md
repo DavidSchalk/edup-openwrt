@@ -4,6 +4,10 @@ An unofficial OpenWrt port for an **EDUP 4G Wi-Fi router** built on the **SF810_
 
 This board is not supported by OpenWrt. The goal is to run OpenWrt on it. This repo is a tutorial for this specific hardware: what is on the board, how to get a serial console (even without a USB-UART adapter), how to boot OpenWrt from RAM without touching the flash, how to back up the flash, how the button and LED GPIOs were found, and how to build, flash and roll back. The scripts used are in [tools/](tools/); the outputs that prove each step are in [docs/findings.md](docs/findings.md).
 
+![SF810_V11 board, top view: SoC under the heatsink, RAM U6, Fibocom L716-CN module, SIM slot CN4, UART header top left](docs/img/board-overview.jpg)
+
+*The SF810_V11 board with the case open. Module serial numbers are blacked out.*
+
 > **Your own risk.** Nothing here is official. A wrong write to the `u-boot` or `factory` partition can brick the board or lose its Wi-Fi calibration for good. Read [Safety](#safety) first.
 
 ## Status
