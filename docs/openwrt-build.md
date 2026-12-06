@@ -1,128 +1,42 @@
-# OpenWrt build (in progress)
+# OpenWrt build
 
-> **Status: not yet done.** A build of OpenWrt v25.12.6 for `ramips/mt76x8` with a custom device tree is being prepared. The DTS and patch will be committed to [../openwrt/](../openwrt/) once they build and RAM-boot. Everything below is the plan; none of it has been tested on the board yet.
+> **Status: build done, not yet tested on the hardware.** OpenWrt v25.12.6 builds for this board and the image fits. The next step is a RAM-boot test of the custom initramfs ([below](#test-plan-ram-boot-first)). Do not flash until it passes.
 
-## Device definition
+The files are in [../openwrt/](../openwrt/). How to build: [../openwrt/README.md](../openwrt/README.md).
 
-| Item | Plan |
+## Source
+
+| Item | Value |
 |---|---|
-| OpenWrt version | v25.12.6 |
+| OpenWrt | tag `v25.12.6`, commit `64900e756efa667774214f9c6b17c113222e01f7` (revision `r33311-981c978eff`) |
+| Kernel | 6.12.112 |
+| Feeds | the tag's `feeds.conf.default`: packages `093d5516`, luci `75a306df`, routing `48c80803`, telephony `2618106d`, video `094bf58d` |
 | Target / subtarget | `ramips` / `mt76x8` |
-| Device name | `edup_sf810-v11` |
-| DTS file | `target/linux/ramips/dts/mt7628an_edup_sf810-v11.dts` |
-| Compatible | `edup,sf810-v11`, `mediatek,mt7628an-soc` |
-| Base | `mt7628an_jotale_js76x8.dtsi` / `-8m` variant (same 8 MB flash layout and `factory` cells) |
-| Image size | `IMAGE_SIZE := 7872k` (firmware partition 0x50000–0x800000) |
+| Device | `edup_sf810-v11`, compatible `edup,sf810-v11` |
+| Patch | [../openwrt/patches/0001-ramips-add-edup-sf810-v11.patch](../openwrt/patches/0001-ramips-add-edup-sf810-v11.patch) |
+| Config | [../openwrt/sf810.config](../openwrt/sf810.config) |
 
-## DTS contents
+## What the patch adds
+
+### DTS: `target/linux/ramips/dts/mt7628an_edup_sf810-v11.dts`
+
+Readable copy: [../openwrt/files/mt7628an_edup_sf810-v11.dts](../openwrt/files/mt7628an_edup_sf810-v11.dts). Based on the Jotale JS76x8 dtsi and its -8m variant.
 
 | Part | Content |
 |---|---|
-| Flash | `u-boot` 0x0 len 0x30000 (read-only), `u-boot-env` 0x30000 len 0x10000 (read-only), `factory` 0x40000 len 0x10000 (read-only), `firmware` 0x50000 len 0x7b0000 (`denx,uimage`) |
-| nvmem cells in `factory` | `eeprom` at 0x0 len 0x400; `mac-address` at 0x28 len 6 |
-| Wi-Fi (`&wmac`) | `nvmem-cells` = factory eeprom. mt76 reads the Wi-Fi MAC from EEPROM offset 0x4. |
-| Ethernet (`&ethernet`) | `nvmem-cells` = factory 0x28 (`mac-address`) |
-| Pinmux | groups `refclk`, `wdt`, `p1led_an`, `p2led_an`, `p4led_an` to function `gpio`. Leave `wled_an` as `wled`. |
-| `gpio-keys` | reset: GPIO 38, `GPIO_ACTIVE_LOW`, `KEY_RESTART` |
-| `gpio-leds` | lan1: GPIO 42; lan2: GPIO 41; wwan (3G/4G): GPIO 37; wan: GPIO 39; all `GPIO_ACTIVE_LOW`. LED colours: unverified. |
-| USB | `&usbphy`, `&ehci`, `&ohci` enabled (LTE modem on the internal port) |
-| SYSTEM LED | omitted (GPIO unknown) |
+| Identity | compatible `"edup,sf810-v11", "mediatek,mt7628an-soc"`, model `EDUP SF810 V11`, bootargs `console=ttyS0,57600` |
+| Flash (SPI, 40 MHz) | `u-boot` 0x0–0x30000 (ro), `u-boot-env` 0x30000–0x40000 (ro), `factory` 0x40000–0x50000 (ro), `firmware` (`denx,uimage`) 0x50000 size 0x7b0000 |
+| nvmem | `eeprom_factory_0` (factory 0x0, len 0x400) to `&wmac`; `macaddr_factory_28` (factory 0x28) to `&ethernet` |
+| LEDs (`gpio-leds`, all active low) | `green:wwan` GPIO 37 (D6, 3G/4G), `green:wan` GPIO 39 (D7), `green:lan2` GPIO 41 (D5), `green:lan1` GPIO 42 (D4) |
+| LED aliases | `led-boot`, `led-failsafe`, `led-running`, `led-upgrade` all point at `green:wwan` (the 3G/4G LED), because the SYSTEM LED's GPIO is unknown. The 3G/4G LED is therefore the status LED (blinks during boot, failsafe and upgrade, on when running) and is not also used as a modem LED. |
+| Reset key | GPIO 38, active low, `KEY_RESTART` (the Jotale uses active high; this board tested low) |
+| Pinmux | `&state_default` gpio groups `refclk`, `wdt`, `p4led_an`, `p2led_an`, `p1led_an` (GPIO 37, 38, 39, 41, 42). `wled_an` stays `wled`. spi, spi cs1, uart0 and i2s untouched. |
+| USB | `&ehci`, `&ohci`, `&usbphy` enabled; PCIe left disabled |
+| Not enabled | i2c, i2s, uart1, uart2, sdhci (nothing attached on this board) |
 
-Draft sketch (not yet built; the committed DTS in `openwrt/` will replace it):
+The DTS compiles with `dtc` without warnings (DTB 9053 bytes).
 
-```dts
-// SPDX-License-Identifier: GPL-2.0-or-later OR MIT
-#include "mt7628an.dtsi"
-#include <dt-bindings/gpio/gpio.h>
-#include <dt-bindings/input/input.h>
-#include <dt-bindings/leds/common.h>
-
-/ {
-	compatible = "edup,sf810-v11", "mediatek,mt7628an-soc";
-	model = "EDUP SF810 V11";
-
-	chosen {
-		bootargs = "console=ttyS0,57600";
-	};
-
-	keys {
-		compatible = "gpio-keys";
-		reset {
-			label = "reset";
-			gpios = <&gpio 38 GPIO_ACTIVE_LOW>;
-			linux,code = <KEY_RESTART>;
-		};
-	};
-
-	leds {
-		compatible = "gpio-leds";
-		led_lan1: lan1 { function = LED_FUNCTION_LAN; function-enumerator = <1>; gpios = <&gpio 42 GPIO_ACTIVE_LOW>; };
-		led_lan2: lan2 { function = LED_FUNCTION_LAN; function-enumerator = <2>; gpios = <&gpio 41 GPIO_ACTIVE_LOW>; };
-		led_wwan: wwan { function = LED_FUNCTION_WAN; function-enumerator = <1>; gpios = <&gpio 37 GPIO_ACTIVE_LOW>; };
-		led_wan:  wan  { function = LED_FUNCTION_WAN; gpios = <&gpio 39 GPIO_ACTIVE_LOW>; };
-	};
-};
-
-&state_default {
-	gpio {
-		groups = "refclk", "wdt", "p1led_an", "p2led_an", "p4led_an";
-		function = "gpio";
-	};
-};
-
-&spi0 {
-	status = "okay";
-
-	flash@0 {
-		compatible = "jedec,spi-nor";
-		reg = <0>;
-		spi-max-frequency = <40000000>;
-
-		partitions {
-			compatible = "fixed-partitions";
-			#address-cells = <1>;
-			#size-cells = <1>;
-
-			partition@0 { label = "u-boot"; reg = <0x0 0x30000>; read-only; };
-			partition@30000 { label = "u-boot-env"; reg = <0x30000 0x10000>; read-only; };
-			partition@40000 {
-				label = "factory";
-				reg = <0x40000 0x10000>;
-				read-only;
-
-				nvmem-layout {
-					compatible = "fixed-layout";
-					#address-cells = <1>;
-					#size-cells = <1>;
-
-					eeprom_factory_0: eeprom@0 { reg = <0x0 0x400>; };
-					macaddr_factory_28: macaddr@28 { reg = <0x28 0x6>; };
-				};
-			};
-			partition@50000 { compatible = "denx,uimage"; label = "firmware"; reg = <0x50000 0x7b0000>; };
-		};
-	};
-};
-
-&ethernet {
-	nvmem-cells = <&macaddr_factory_28>;
-	nvmem-cell-names = "mac-address";
-};
-
-&wmac {
-	status = "okay";
-	nvmem-cells = <&eeprom_factory_0>;
-	nvmem-cell-names = "eeprom";
-};
-
-&usbphy { status = "okay"; };
-&ehci { status = "okay"; };
-&ohci { status = "okay"; };
-```
-
-Things to check against the real v25.12.6 tree when writing the final DTS: the exact node names in `mt7628an.dtsi` (`gpio`, `usbphy`, `ehci`, `ohci`, `state_default`), how `jotale_js76x8` sets up the same cells, and the console: the stock kernel uses `ttyS1` because of the SDK's UART naming; mainline names the same UART (`uart0`, MMIO 0x10000c00) `ttyS0`.
-
-## Image definition (`target/linux/ramips/image/mt76x8.mk`)
+### Image: `target/linux/ramips/image/mt76x8.mk`
 
 ```make
 define Device/edup_sf810-v11
@@ -130,92 +44,105 @@ define Device/edup_sf810-v11
   DEVICE_VENDOR := EDUP
   DEVICE_MODEL := SF810
   DEVICE_VARIANT := V11
-  DEVICE_PACKAGES := kmod-usb2 kmod-usb-ohci kmod-usb-net-cdc-ether kmod-usb-serial-option
+  DEVICE_PACKAGES := kmod-usb2 kmod-usb-ohci kmod-usb-net-cdc-ether \
+	kmod-usb-serial-option
 endef
 TARGET_DEVICES += edup_sf810-v11
 ```
 
-## Board files (`target/linux/ramips/mt76x8/base-files/etc/board.d/`)
+The default ramips recipe is used (lzma uImage kernel + squashfs). The sysupgrade image is a plain uImage (magic `27051956`, load and entry `0x80000000`) and boots as-is from flash 0x50000, so it also works with U-Boot menu option 2.
 
-`02_network`: switch ports 0–3 LAN, 4 WAN, CPU port 6.
+### `board.d`
 
-```sh
-edup,sf810-v11)
-	ucidef_add_switch "switch0" \
-		"0:lan" "1:lan" "2:lan" "3:lan" "4:wan" "6@eth0"
-	;;
-```
-
-`01_leds`: LAN LEDs follow switch port link. LAN1 = port 2 (mask `0x04`). LAN2's port is unverified; fill it in after testing. WAN expected port 4 (mask `0x10`).
-
-```sh
-edup,sf810-v11)
-	ucidef_set_led_switch "lan1" "LAN1" "<lan1 led name>" "switch0" "0x04"
-	ucidef_set_led_switch "lan2" "LAN2" "<lan2 led name>" "switch0" "<lan2 mask>"
-	ucidef_set_led_switch "wan"  "WAN"  "<wan led name>"  "switch0" "0x10"
-	;;
-```
-
-Use the LED names as they appear under `/sys/class/leds/` on the built image.
-
-## Build steps
-
-Planned: a standard OpenWrt build on Linux (or in a Linux container) with the [OpenWrt build prerequisites](https://openwrt.org/docs/guide-developer/toolchain/install-buildsystem) installed, as a non-root user.
-
-```sh
-git clone https://git.openwrt.org/openwrt/openwrt.git
-cd openwrt
-git checkout v25.12.6
-./scripts/feeds update -a
-./scripts/feeds install -a
-# apply the patch from this repo's openwrt/ directory (not yet available)
-make menuconfig
-#   Target System:  MediaTek Ralink MIPS
-#   Subtarget:      MT76x8 based boards
-#   Target Profile: EDUP SF810 V11
-#   Network -> WirelessAPD: deselect wpad-basic-mbedtls, select wpad-mbedtls
-#   LuCI: only if the image still fits (see below)
-make -j"$(nproc)" download
-make -j"$(nproc)"
-```
-
-Expected output in `bin/targets/ramips/mt76x8/`:
-
-| File | Use |
+| File | Change |
 |---|---|
-| `openwrt-ramips-mt76x8-edup_sf810-v11-initramfs-kernel.bin` | RAM boot test |
-| `openwrt-ramips-mt76x8-edup_sf810-v11-squashfs-sysupgrade.bin` | Flash |
+| `02_network` | Added to the `"0:lan" "1:lan" "2:lan" "3:lan" "4:wan" "6@eth0"` group (`eth0.1` lan, `eth0.2` wan), and to the group that sets `wan_mac` = factory 0x28 + 1 (like `rakwireless,rak633`) |
+| `01_leds` | Switch link LEDs: `lan1` on switch0 mask `0x04` (port 2), `lan2` mask `0x02` (port 1, a guess), `wan` mask `0x10` (port 4) |
 
 ## Package set
 
+[../openwrt/sf810.config](../openwrt/sf810.config) is a single-device config.
+
 | Package | Why |
 |---|---|
-| `wpad-mbedtls` (replaces `wpad-basic-mbedtls`) | Full hostapd: WPA-Enterprise, RADIUS, PPSK and dynamic VLAN support, which `wpad-basic` lacks |
+| `wpad-mbedtls` (replaces `wpad-basic-mbedtls`) | Full hostapd: RADIUS, PPSK (`ppsk` option in wifi-scripts) and full dynamic VLAN support, which `wpad-basic` lacks |
+| `luci-ssl` | LuCI web UI over HTTPS (luci-light, uhttpd, px5g-mbedtls, libustream-mbedtls, luci-app-package-manager) |
+| `ip-full` | Full iproute2 |
 | `kmod-usb2`, `kmod-usb-ohci` | Internal USB host for the modem |
 | `kmod-usb-net-cdc-ether` | Modem data interface |
-| `kmod-usb-serial-option` | Modem AT/diag ports |
-| LuCI | Only if it fits in the 7872 KiB firmware partition with room for an overlay |
+| `kmod-usb-serial-option` (+ `kmod-usb-serial-wwan`) | Modem serial ports |
 
-With 8 MB flash and 64 MB RAM, keep everything else out.
+`CONFIG_TARGET_ROOTFS_INITRAMFS=y` is set so the initramfs image is built too. Nothing had to be left out for space.
+
+## Reference build
+
+Values from the reference build of v25.12.6 with the patch and config above. Use them to check your own build, or a downloaded image.
+
+| File | Bytes | sha256 |
+|---|---|---|
+| `openwrt-ramips-mt76x8-edup_sf810-v11-initramfs-kernel.bin` | 6,262,968 | `f39a2697da6a410d43be5154d407b941c4c787c5f4f7abbadf728f72bc8610d8` |
+| `openwrt-ramips-mt76x8-edup_sf810-v11-squashfs-sysupgrade.bin` | 6,357,261 | `ee922defe904c37864e0a992885db312d8263dae07364385061302545a49dadf` |
+
+Space: the sysupgrade image uses 6,357,261 of 8,060,928 bytes (7872k) = **78.9%**, leaving 1,703,667 bytes (about 1.6 MiB) for the jffs2 overlay. Kernel part 1,959,074 bytes; squashfs rootfs 4,347,336 bytes.
+
+OpenWrt builds are not always bit-for-bit reproducible across hosts, so a different hash from your own build is not by itself an error; sizes should be close.
 
 ## Test plan (RAM boot first)
 
-Boot the custom initramfs with the same U-Boot commands as in [backup-and-ram-boot.md](backup-and-ram-boot.md), replacing `eval.bin` with the new `-initramfs-kernel.bin`. If the router shares a LAN with other devices, stop dnsmasq/odhcpd first (step 4 there); on a direct cable it doesn't matter.
+Use the TFTP setup from [backup-and-ram-boot.md](backup-and-ram-boot.md) and copy the initramfs to the TFTP directory as `sf810-initramfs.bin`. At the `MT7628 #` prompt:
+
+```
+setenv ipaddr ROUTER_IP
+setenv serverip HOST_IP
+tftpboot 0x81000000 sf810-initramfs.bin
+bootm 0x81000000
+```
+
+Stage at `0x81000000`. The kernel loads at 0x80000000 and decompresses to 10,696,349 bytes (up to about 0x80A3361D), which runs about 205 KB past `0x80a00000`. Staging at `0x80a00000` also works in practice: the overlap only hits the start of the staged image, which the LZMA decoder has already read, and the stock eval-board initramfs (larger when decompressed) booted on this board that way. `0x81000000` avoids any overlap.
+
+If the router shares a LAN with other devices, stop dnsmasq/odhcpd first (step 4 in [backup-and-ram-boot.md](backup-and-ram-boot.md)); on a direct cable it doesn't matter.
 
 | Check | How | Pass |
 |---|---|---|
-| LAN1 / LAN2 / WAN mapping | Plug each port in turn; `swconfig dev switch0 show` | LAN1 = port 2; record LAN2; WAN = port 4 |
-| Wi-Fi MAC | `cat /sys/class/ieee80211/phy0/macaddress` | Matches `factory` 0x4 |
-| Wi-Fi calibration | `iw phy phy0 info`, `iwinfo phy0-ap0 info` after bringing up an AP; check TX power and range | Sane TX power, normal range |
-| Ethernet MAC | `ip link show eth0` | Matches `factory` 0x28 |
-| LEDs | `echo 1 > /sys/class/leds/<name>/brightness` for each | Each LED lights |
-| Reset button | `logread -f` and press reset | `reset` key events logged |
-| Modem | `lsusb`, `dmesg`, `ls /dev/ttyUSB*`, `ip link` | `2cb7:0001` present, cdc_ether interface and five ttyUSB ports |
+| Board detected | `cat /tmp/sysinfo/board_name` | `edup,sf810-v11` |
+| MACs | `ip link` | `eth0` = factory 0x28 (`...:27`); wan VLAN = +1 (`...:28`) |
+| Wi-Fi | `iw phy`; `cat /sys/class/ieee80211/phy0/macaddress`; bring up an AP and check TX power and range | MAC = factory 0x4 (`...:26`), sane TX power |
+| WIFI LED | watch D8 during Wi-Fi traffic | Blinks with traffic (unverified, see below) |
+| LEDs | `ls /sys/class/leds`; plug each port | LAN1/LAN2/WAN LEDs follow link; 3G/4G LED blinks at boot, steady when running |
+| Ports | `swconfig dev switch0 show` with each port plugged in turn | LAN1 = port 2; record LAN2 and WAN |
+| Reset button | `logread -f`, press reset | Key event logged |
+| Modem | `lsusb`; `dmesg \| grep -i -e option -e cdc`; `ls /dev/ttyUSB*`; `ip link` | `2cb7:0001` present; CDC-Ethernet netdev (`usb0` or `eth1`); serial ports |
 
-If `option` does not bind to the modem:
+If not all of the modem's serial ports appear as `ttyUSB*`:
 
 ```sh
 echo 2cb7 0001 > /sys/bus/usb-serial/drivers/option1/new_id
 ```
 
-After everything passes, see [flashing-and-recovery.md](flashing-and-recovery.md).
+No `wwan` interface is preconfigured. To use the modem for data:
+
+```sh
+uci set network.wwan=interface
+uci set network.wwan.proto='dhcp'
+uci set network.wwan.device='usb0'     # or eth1, see ip link
+uci commit network
+# then add wwan to the wan firewall zone (LuCI: Network > Firewall, or uci)
+/etc/init.d/network reload
+```
+
+When all checks pass, see [flashing-and-recovery.md](flashing-and-recovery.md).
+
+## Unverified items and assumptions
+
+| # | Item | Assumption | If wrong |
+|---|---|---|---|
+| 1 | LAN2 switch port | esw port 1 (LED mask `0x02`); could be port 3 | Networking still works (ports 0–3 are all lan); only the LAN2 LED follows the wrong port. Change the mask in `01_leds` (`0x08` for port 3). |
+| 2 | WAN switch port | esw port 4 (stock `LLLLW`) | Edit the port list in `02_network` |
+| 3 | LED colours | all labelled `green:*` | Rename the labels (cosmetic) |
+| 4 | Status LED | boot/failsafe/running/upgrade aliases use the 3G/4G LED (GPIO 37) because the SYSTEM LED GPIO is unknown | Point the aliases at the SYSTEM LED once found |
+| 5 | WIFI LED (D8) | MT7628 WLED pin, `wled_an` left in `wled` mode, driven by mt76 | Not confirmed that mt76 drives it on this board |
+| 6 | Modem serial ports | `2cb7:0001` is in mainline `drivers/usb/serial/option.c` (6.12.112) as "Fibocom L716-EU (ECM/RNDIS mode)" with `USB_DEVICE_AND_INTERFACE_INFO(0x2cb7, 0x0001, 0xff, 0xff, 0xff)`, so it binds only interfaces with class/subclass/protocol ff/ff/ff | Add the ID at runtime with `new_id` (above). The kernel is not patched. |
+| 7 | Modem netdev name | `usb0`, or `eth1` if the modem reports a globally administered MAC | Use the name `ip link` shows |
+| 8 | WAN MAC | LAN MAC + 1 (factory 0x28 + 1) | Change the `02_network` MAC group |
+| 9 | Modem power/reset GPIO | unknown, not defined | n/a |
+| 10 | factory 0x2e | ignored | n/a |
