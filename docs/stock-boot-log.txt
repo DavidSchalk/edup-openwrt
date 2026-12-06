@@ -1,0 +1,494 @@
+# Stock serial console log, EDUP 4G router (PCB SF810_V11), captured 2026-12-06 at 57600 8N1.
+# The capture starts with the tail of a previous boot, then shows a full power cycle:
+# U-Boot 1.1.3 -> autoboot (option 3) -> Linux 3.10.14 -> "4G-WIFI login:".
+# Board MAC addresses are masked as e8:4e:06:xx:xx:NN (OUI and last byte kept). Nothing else was changed.
+
+killall: rt2860apd: no process killed
+iptables v1.4.10: Couldn't load target `macipport_filter':File not found
+
+Try `iptables -h' or 'iptables --help' for more information.
+iptables: No chain/target/match by that name.
+iptables v1.4.10: Couldn't load target `web_filter':File not found
+
+Try `iptables -h' or 'iptables --help' for more information.
+iptables: No chain/target/match by that name.
+iptables v1.4.10: Couldn't load target `malicious_filter':File not found
+
+Try `iptables -h' or 'iptables --help' for more information.
+iptables: No chain/target/match by that name.
+iptables v1.4.10: Couldn't load target `malicious_input_filter':File not found
+
+Try `iptables -h' or 'iptables --help' for more information.
+iptables: No chain/target/match by that name.
+iptables v1.4.10: Couldn't load target `port_trigger':File not found
+
+Try `iptables -h' or 'iptables --help' for more information.
+iptables: No chain/target/match by that name.
+iptables: No chain/target/match by that name.
+iptables v1.4.10: Couldn't load target `trigger_prerouting':File not found
+
+Try `iptables -h' or 'iptables --help' for more information.
+iptables: No chain/target/match by that name.
+at dail, do it!
+wanmode:DHCP wan_if:eth2.2 wan_link:0 lte_if:eth0
+donothing wired
+donothing lte
+iptables v1.4.10: Couldn't load target `port_forward':File not found
+
+Try `iptables -h' or 'iptables --help' for more information.
+iptables: No chain/target/match by that name.
+iptables v1.4.10: Couldn't load target `DMZ':File not found
+
+Try `iptables -h' or 'iptables --help' for more information.
+iptables: No chain/target/match by that name.
+180
+0
+180
+0
+get_true_ipaddr: ioctl SIOCGIFADDR error for eth0
+killall: klogd: no process killed
+killall: syslogd: no process killed
+webs: Listening for HTTP requests at address 192.168.1.2
+1970-01-01 00:00:24: (log.c.97) server started 
+switch register base addr to 0xb0000000
+write offset 0x64, value 0x4
+
+4G-WIFI login: [05000C0B][05000C0B]
+DDR Calibration DQS reg = 00008989
+
+
+U-Boot 1.1.3 (Jan 13 2020 - 10:42:20)
+
+Board: Ralink APSoC DRAM:  64 MB
+relocate_code Pointer at: 83fa0000
+flash manufacture id: c2, device id 20 17
+find flash: MX25L6405D
+*** Warning - bad CRC, using default environment
+
+============================================ 
+Ralink UBoot Version: 5.0.0.0
+-------------------------------------------- 
+ASIC 7628_MP (Port5<->None)
+DRAM component: 512 Mbits DDR, width 16
+DRAM bus: 16 bit
+Total memory: 64 MBytes
+Flash component: SPI Flash
+Date:Jan 13 2020  Time:10:42:20
+============================================ 
+icache: sets:512, ways:4, linesz:32 ,total:65536
+dcache: sets:256, ways:4, linesz:32 ,total:32768 
+
+ ##### The CPU freq = 580 MHZ #### 
+ estimate memory size =64 Mbytes
+RESET MT7628 PHY!!!!!!
+Please choose the operation: 
+   1: Load system code to SDRAM via TFTP. 
+   2: Load system code then write to Flash via TFTP. 
+   3: Boot system code via Flash (default).
+   4: Entr boot command line interface.
+   7: Load Boot Loader code then write to Flash via Serial. 
+   9: Load Boot Loader code then write to Flash via TFTP. 
+default: 3
+ 1  0 
+   
+3: System Boot system code via Flash.
+## Booting image at bc050000 ...
+   Image Name:   Linux Kernel Image
+   Image Type:   MIPS Linux Kernel Image (lzma compressed)
+   Data Size:    4450543 Bytes =  4.2 MB
+   Load Address: 80000000
+   Entry Point:  803e8050
+   Verifying Checksum ... OK
+   Uncompressing Kernel Image ... OK
+No initrd
+## Transferring control to Linux (at address 803e8050) ...
+## Giving linux memsize in MB, 64
+
+Starting kernel ...
+
+
+LINUX started...
+
+ THIS IS ASIC
+
+SDK 5.0.S.0
+Linux version 3.10.14 (root@ubuntu) (gcc version 4.6.3 (Buildroot 2012.11.1) ) #55 Fri Mar 5 18:40:12 CST 2021
+
+ The CPU feqenuce set to 575 MHz
+CPU0 revision is: 00019655 (MIPS 24KEc)
+Software DMA cache coherency
+Determined physical RAM map:
+ memory: 04000000 @ 00000000 (usable)
+Initrd not found or empty - disabling initrd
+Zone ranges:
+  Normal   [mem 0x00000000-0x03ffffff]
+Movable zone start for each node
+Early memory node ranges
+  node   0: [mem 0x00000000-0x03ffffff]
+Primary instruction cache 64kB, 4-way, VIPT, linesize 32 bytes.
+Primary data cache 32kB, 4-way, PIPT, no aliases, linesize 32 bytes
+Built 1 zonelists in Zone order, mobility grouping on.  Total pages: 16256
+Kernel command line: console=ttyS1,57600n8 root=/dev/ram0 rootfstype=squashfs,jffs2
+PID hash table entries: 256 (order: -2, 1024 bytes)
+Dentry cache hash table entries: 8192 (order: 3, 32768 bytes)
+Inode-cache hash table entries: 4096 (order: 2, 16384 bytes)
+Writing ErrCtl register=0006f833
+Readback ErrCtl register=0006f833
+Memory: 56852k/65536k available (4031k kernel code, 8684k reserved, 903k data, 2872k init, 0k highmem)
+NR_IRQS:128
+console [ttyS1] enabled
+Calibrating delay loop... 382.46 BogoMIPS (lpj=764928)
+pid_max: default: 32768 minimum: 301
+Mount-cache hash table entries: 512
+NET: Registered protocol family 16
+RALINK_GPIOMODE = 54150444 
+RALINK_GPIOMODE = 54140444 
+***** Xtal 40MHz *****
+start PCIe register access
+RALINK_RSTCTRL = 2400000
+RALINK_CLKCFG1 = fdbfffc0
+
+*************** MT7628 PCIe RC mode *************
+PCIE0 no card, disable it(RST&CLK)
+bio: create slab <bio-0> at 0
+usbcore: registered new interface driver usbfs
+usbcore: registered new interface driver hub
+usbcore: registered new device driver usb
+Switching to clocksource MIPS
+NET: Registered protocol family 2
+TCP established hash table entries: 512 (order: 0, 4096 bytes)
+TCP bind hash table entries: 512 (order: -1, 2048 bytes)
+TCP: Hash tables configured (established 512 bind 512)
+TCP: reno registered
+UDP hash table entries: 256 (order: 0, 4096 bytes)
+UDP-Lite hash table entries: 256 (order: 0, 4096 bytes)
+NET: Registered protocol family 1
+MTK/Ralink EHCI/OHCI init.
+fuse init (API version 7.22)
+msgmni has been set to 111
+io scheduler noop registered (default)
+Serial: 8250/16550 driver, 2 ports, IRQ sharing disabled
+serial8250: ttyS0 at MMIO 0x10000d00 (irq = 21) is a 16550A
+serial8250: ttyS1 at MMIO 0x10000c00 (irq = 20) is a 16550A
+Ralink gpio driver initialized
+brd: module loaded
+flash manufacture id: c2, device id 20 17
+MX25L6405D(c2 2017c220) (8192 Kbytes)
+mtd .name = raspi, .size = 0x00800000 (8M) .erasesize = 0x00010000 (64K) .numeraseregions = 0
+Creating 5 MTD partitions on "raspi":
+0x000000000000-0x000000800000 : "ALL"
+0x000000000000-0x000000030000 : "Bootloader"
+0x000000030000-0x000000040000 : "Config"
+0x000000040000-0x000000050000 : "Factory"
+0x000000050000-0x000001000000 : "Kernel"
+mtd: partition "Kernel" extends beyond the end of device "raspi" -- size truncated to 0x7b0000
+IMQ driver loaded successfully. (numdevs = 16, numqueues = 1)
+	Hooking IMQ after NAT on PREROUTING.
+	Hooking IMQ before NAT on POSTROUTING.
+PPP generic driver version 2.4.2
+PPP MPPE Compression module registered
+NET: Registered protocol family 24
+PPTP driver version 0.8.5
+
+
+=== pAd = c0041000, size = 1298168 ===
+
+<-- RTMPAllocTxRxRingMemory, Status=0, ErrorValue=0x
+<-- RTMPAllocAdapterBlock, Status=0
+RtmpChipOpsHook(492): Not support for HIF_MT yet!
+mt7628_init()-->
+mt7628_init(FW(8a00), HW(8a01), CHIPID(7628))
+e2.bin mt7628_init(1135)::(2), pChipCap->fw_len(63888)
+mt_bcn_buf_init(218): Not support for HIF_MT yet!
+<--mt7628_init()
+rdm_major = 253
+GMAC1_MAC_ADRH -- : 0x0000e84e
+GMAC1_MAC_ADRL -- : 0x06xxxx27
+Ralink APSoC Ethernet Driver Initilization. v3.1  512 rx/tx descriptors allocated, mtu = 1500!
+GMAC1_MAC_ADRH -- : 0x0000e84e
+GMAC1_MAC_ADRL -- : 0x06xxxx27
+PROC INIT OK!
+usbcore: registered new interface driver asix
+usbcore: registered new interface driver ax88179_178a
+usbcore: registered new interface driver cdc_ether
+usbcore: registered new interface driver net1080
+usbcore: registered new interface driver rndis_host
+usbcore: registered new interface driver cdc_subset
+usbcore: registered new interface driver zaurus
+usbcore: registered new interface driver cdc_ncm
+usbcore: registered new interface driver qmi_wwan
+ehci_hcd: USB 2.0 'Enhanced' Host Controller (EHCI) Driver
+ehci-pci: EHCI PCI platform driver
+ehci-platform: EHCI generic platform driver
+******MT7628 mtk phy
+*****run project phy.
+FM_OUT value: u4FmOut = 0(0x00000000)
+FM_OUT value: u4FmOut = 145(0x00000091)
+FM detection done! loop = 1
+SR calibration value u1SrCalVal = 6
+*********Execute mt7628_phy_init!!
+ehci-platform ehci-platform: EHCI Host Controller
+ehci-platform ehci-platform: new USB bus registered, assigned bus number 1
+ehci-platform ehci-platform: irq 18, io mem 0x101c0000
+ehci-platform ehci-platform: USB 2.0 started, EHCI 1.00
+usb usb1: New USB device found, idVendor=1d6b, idProduct=0002
+usb usb1: New USB device strings: Mfr=3, Product=2, SerialNumber=1
+usb usb1: Product: EHCI Host Controller
+usb usb1: Manufacturer: Linux 3.10.14 ehci_hcd
+usb usb1: SerialNumber: ehci-platform
+hub 1-0:1.0: USB hub found
+hub 1-0:1.0: 1 port detected
+ohci_hcd: USB 1.1 'Open' Host Controller (OHCI) Driver
+*********Execute mt7628_phy_init!!
+ohci-platform ohci-platform: Generic Platform OHCI Controller
+ohci-platform ohci-platform: new USB bus registered, assigned bus number 2
+ohci-platform ohci-platform: irq 18, io mem 0x101c1000
+usb usb2: New USB device found, idVendor=1d6b, idProduct=0001
+usb usb2: New USB device strings: Mfr=3, Product=2, SerialNumber=1
+usb usb2: Product: Generic Platform OHCI Controller
+usb usb2: Manufacturer: Linux 3.10.14 ohci_hcd
+usb usb2: SerialNumber: ohci-platform
+hub 2-0:1.0: USB hub found
+hub 2-0:1.0: 1 port detected
+uhci_hcd: USB Universal Host Controller Interface driver
+usbcore: registered new interface driver cdc_acm
+cdc_acm: USB Abstract Control Model driver for USB modems and ISDN adapters
+usbcore: registered new interface driver cdc_wdm
+usbcore: registered new interface driver usbserial
+usbcore: registered new interface driver option
+usbserial: USB Serial support registered for GSM modem (1-port)
+usbcore: registered new interface driver ssu100
+usbserial: USB Serial support registered for Quatech SSU-100 USB to Serial Driver
+GACT probability on
+Mirror/redirect action on
+Failed to load ipt action
+Simple TC action Loaded
+netem: version 1.3
+u32 classifier
+    Performance counters on
+    input device check on
+    Actions configured
+Netfilter messages via NETLINK v0.30.
+nfnl_acct: registering with nfnetlink.
+nf_conntrack version 0.5.0 (888 buckets, 3552 max)
+ctnetlink v0.93: registering with nfnetlink.
+usb 1-1: new high-speed USB device number 2 using ehci-platform
+xt_time: kernel timezone is -0000
+gre: GRE over IPv4 demultiplexor driver
+ip_tables: (C) 2000-2006 Netfilter Core Team
+Type=Restricted Cone
+ipt_CLUSTERIP: ClusterIP Version 0.8 loaded successfully
+arp_tables: (C) 2002 David S. Miller
+TCP: cubic registered
+Initializing XFRM netlink socket
+NET: Registered protocol family 17
+NET: Registered protocol family 15
+l2tp_core: L2TP core driver, V2.0
+l2tp_ppp: PPPoL2TP kernel driver, V2.0
+8021q: 802.1Q VLAN Support v1.8
+registered taskstats version 1
+Warning: unable to open an initial console.
+Freeing unused kernel memory: 2872K (804d2000 - 807a0000)
+Algorithmics/MIPS FPU Emulator v1.5
+usb 1-1: New USB device found, idVendor=2cb7, idProduct=0001
+usb 1-1: New USB device strings: Mfr=2, Product=4, SerialNumber=5
+usb 1-1: Product: Fibocom Mobile Boardband
+usb 1-1: Manufacturer: Fibocom,Incorporated
+usb 1-1: SerialNumber: 1234567890ABCDEF
+cdc_ether 1-1:1.0 eth0: register 'cdc_ether' at usb-ehci-platform-1, CDC Ethernet Device, 00:a0:c6:00:00:00
+option 1-1:1.2: GSM modem (1-port) converter detected
+usb 1-1: GSM modem (1-port) converter now attached to ttyUSB0
+option 1-1:1.3: GSM modem (1-port) converter detected
+usb 1-1: GSM modem (1-port) converter now attached to ttyUSB1
+option 1-1:1.4: GSM modem (1-port) converter detected
+usb 1-1: GSM modem (1-port) converter now attached to ttyUSB2
+option 1-1:1.5: GSM modem (1-port) converter detected
+usb 1-1: GSM modem (1-port) converter now attached to ttyUSB3
+option 1-1:1.6: GSM modem (1-port) converter detected
+usb 1-1: GSM modem (1-port) converter now attached to ttyUSB4
+
+##### disable 1st wireless interface #####
+TX_BCN DESC a3db7000 size = 320
+RX[0] DESC a3dba000 size = 1024
+RX[1] DESC a3dbb000 size = 1024
+E2pAccessMode=2
+cfg_mode=9
+cfg_mode=9
+wmode_band_equal(): Band Equal!
+AndesSendCmdMsg: Could not send in band command due to diable fRTMP_ADAPTER_MCU_SEND_IN_BAND_CMD
+APSDCapable[0]=0
+APSDCapable[1]=0
+APSDCapable[2]=0
+APSDCapable[3]=0
+APSDCapable[4]=0
+APSDCapable[5]=0
+APSDCapable[6]=0
+APSDCapable[7]=0
+APSDCapable[8]=0
+APSDCapable[9]=0
+APSDCapable[10]=0
+APSDCapable[11]=0
+APSDCapable[12]=0
+APSDCapable[13]=0
+APSDCapable[14]=0
+APSDCapable[15]=0
+default ApCliAPSDCapable[0]=0
+Key1Str is Invalid key length(0) or Type(0)
+Key2Str is Invalid key length(0) or Type(0)
+Key3Str is Invalid key length(0) or Type(0)
+Key4Str is Invalid key length(0) or Type(0)
+load fw image from fw_header_image
+AndesMTLoadFwMethod1(2182)::pChipCap->fw_len(63888)
+FW Version:20151201
+FW Build Date:20151201183641
+CmdAddressLenReq:(ret = 0)
+CmdFwStartReq: override = 1, address = 1048576
+CmdStartDLRsp: WiFI FW Download Success
+MtAsicDMASchedulerInit(): DMA Scheduler Mode=0(LMAC)
+efuse_probe: efuse = 10000012
+RtmpChipOpsEepromHook::e2p_type=2, inf_Type=4
+RtmpEepromGetDefault::e2p_dafault=2
+RtmpChipOpsEepromHook: E2P type(2), E2pAccessMode = 2, E2P default = 2
+NVM is FLASH mode
+1. Phy Mode = 14
+Country Region from e2p = ffff
+tssi_1_target_pwr_g_band = 28
+2. Phy Mode = 14
+3. Phy Mode = 14
+NICInitPwrPinCfg(11): Not support for HIF_MT yet!
+NICInitializeAsic(651): Not support rtmp_mac_sys_reset () for HIF_MT yet!
+mt_mac_init()-->
+MtAsicInitMac()-->
+mt7628_init_mac_cr()-->
+MtAsicSetMacMaxLen(1276): Set the Max RxPktLen=1024!
+<--mt_mac_init()
+	WTBL Segment 1 info:
+		MemBaseAddr/FID:0x28000/0
+		EntrySize/Cnt:32/128
+	WTBL Segment 2 info:
+		MemBaseAddr/FID:0x40000/0
+		EntrySize/Cnt:64/128
+	WTBL Segment 3 info:
+		MemBaseAddr/FID:0x42000/64
+		EntrySize/Cnt:64/128
+	WTBL Segment 4 info:
+		MemBaseAddr/FID:0x44000/128
+		EntrySize/Cnt:32/128
+AntCfgInit(2940): Not support for HIF_MT yet!
+MCS Set = ff ff 00 00 00
+MtAsicSetChBusyStat(861): Not support for HIF_MT yet!
+[PMF]ap_pmf_init:: apidx=0, MFPC=0, MFPR=0, SHA256=0
+[PMF]RTMPMakeRsnIeCap: RSNIE Capability MFPC=0, MFPR=0
+MtAsicSetRalinkBurstMode(3047): Not support for HIF_MT yet!
+MtAsicSetPiggyBack(796): Not support for HIF_MT yet!
+MtAsicSetTxPreamble(3026): Not support for HIF_MT yet!
+CmdSlotTimeSet:(ret = 0)
+MtAsicAddSharedKeyEntry(1343): Not support for HIF_MT yet!
+MtAsicSetPreTbtt(): bss_idx=0, PreTBTT timeout = 0xf0
+ap_ftkd> Initialize FT KDP Module...
+Main bssid = e8:4e:06:xx:xx:26
+<==== rt28xx_init, Status=0
+@@@ ed_monitor_exit : ===>
+@@@ ed_monitor_exit : <===
+mt7628_set_ed_cca: TURN OFF EDCCA  mac 0x10618 = 0xd7083f0f
+WiFi Startup Cost (ra0): 0.948s
+ifconfig: ioctl 0x8913 failed: No such device
+brctl: bridge br0: No such device or address
+##### configVIF #####
+FFFFFFE8:4E: 6:FFFFFFxx:xx:27
+Raeth v3.1 (Tasklet,SkbRecycle)
+
+phy_tx_ring = 0x01cd6000, tx_ring = 0xa1cd6000
+
+phy_rx_ring0 = 0x01cf8000, rx_ring[0] = 0xa1cf8000
+
+phy_rx_ring0 = 0x01cf8000, rx_ring[0] = 0xa1cf8000
+GMAC1_MAC_ADRH -- : 0x0000e84e
+GMAC1_MAC_ADRL -- : 0x06xxxx27
+RT305x_ESW: Link Status Changed
+device eth2 entered promiscuous mode
+##### config Ralink ESW vlan partition (LLLLW) #####
+switch reg write offset=14, value=405555
+switch reg write offset=50, value=2001
+switch reg write offset=98, value=7f3f
+switch reg write offset=e4, value=3f
+switch reg write offset=40, value=1001
+switch reg write offset=44, value=1001
+switch reg write offset=48, value=1002
+switch reg write offset=70, value=ffff506f
+device ra0 entered promiscuous mode
+device eth2.1 entered promiscuous mode
+killall: udhcpc: no process killed
+killall: pppoe: no process killed
+killall: xl2tpd: no process killed
+killall: pppd: no process killed
+killall: pptp: no process killed
+wan if eth3
+do nothing
+killall: udhcpd: no process killed
+killall: lld2d: no process killed
+killall: igmpproxy: no process killed
+killall: upnpd: no process killed
+killall: pppoe-relay: no process killed
+killall: dnsmasq: no process killed
+br0: port 2(eth2.1) entered forwarding state
+br0: port 2(eth2.1) entered forwarding state
+br0: port 1(ra0) entered forwarding state
+br0: port 1(ra0) entered forwarding state
+ifconfig: ioctl 0x8914 failed: Cannot assign requested address
+ifconfig: ioctl 0x8914 failed: Cannot assign requested address
+sysmode 4 iptables do nothing
+route: ioctl 0x890c failed: No such process
+br0: port 2(eth2.1) entered forwarding state
+br0: port 1(ra0) entered forwarding state
+killall: rt2860apd: no process killed
+iptables v1.4.10: Couldn't load target `macipport_filter':File not found
+
+Try `iptables -h' or 'iptables --help' for more information.
+iptables: No chain/target/match by that name.
+iptables v1.4.10: Couldn't load target `web_filter':File not found
+
+Try `iptables -h' or 'iptables --help' for more information.
+iptables: No chain/target/match by that name.
+iptables v1.4.10: Couldn't load target `malicious_filter':File not found
+
+Try `iptables -h' or 'iptables --help' for more information.
+iptables: No chain/target/match by that name.
+iptables v1.4.10: Couldn't load target `malicious_input_filter':File not found
+
+Try `iptables -h' or 'iptables --help' for more information.
+iptables: No chain/target/match by that name.
+iptables v1.4.10: Couldn't load target `port_trigger':File not found
+
+Try `iptables -h' or 'iptables --help' for more information.
+iptables: No chain/target/match by that name.
+iptables: No chain/target/match by that name.
+iptables v1.4.10: Couldn't load target `trigger_prerouting':File not found
+
+Try `iptables -h' or 'iptables --help' for more information.
+iptables: No chain/target/match by that name.
+at dail, do it!
+wanmode:DHCP wan_if:eth2.2 wan_link:0 lte_if:eth0
+donothing wired
+donothing lte
+iptables v1.4.10: Couldn't load target `port_forward':File not found
+
+Try `iptables -h' or 'iptables --help' for more information.
+iptables: No chain/target/match by that name.
+iptables v1.4.10: Couldn't load target `DMZ':File not found
+
+Try `iptables -h' or 'iptables --help' for more information.
+iptables: No chain/target/match by that name.
+180
+0
+180
+0
+get_true_ipaddr: ioctl SIOCGIFADDR error for eth0
+killall: klogd: no process killed
+killall: syslogd: no process killed
+webs: Listening for HTTP requests at address 192.168.1.2
+1970-01-01 00:00:25: (log.c.97) server started 
+switch register base addr to 0xb0000000
+write offset 0x64, value 0x4
+
+4G-WIFI login: 
