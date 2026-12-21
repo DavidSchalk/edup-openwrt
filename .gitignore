@@ -1,0 +1,9 @@
+# Flash dumps and firmware images: never commit.
+# Stock Config/firmware partitions can contain admin and Wi-Fi credentials.
+*.bin
+*.img
+backups/
+
+# OpenWrt build output, if a tree is ever checked out here
+openwrt/build/
+openwrt/bin/
